@@ -1,0 +1,443 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MyScreenGui"
+screenGui.Parent = playerGui
+
+local toggleButton = Instance.new("TextButton")
+toggleButton.Size = UDim2.new(0, 50, 0, 50)
+toggleButton.Position = UDim2.new(1, -60, 0, 10)
+toggleButton.AnchorPoint = Vector2.new(0, 0)
+toggleButton.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+toggleButton.Text = "~_~"
+toggleButton.Font = Enum.Font.SourceSansBold
+toggleButton.TextSize = 30
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.Parent = screenGui
+
+-- Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 200, 0, 381.5)
+frame.Position = UDim2.new(1, -370, 0, 70)
+frame.AnchorPoint = Vector2.new(0, 0)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.Visible = false
+frame.Parent = screenGui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -20, 0, 40)
+title.Position = UDim2.new(0, 10, 0, 10)
+title.BackgroundTransparency = 1
+title.Text = "TikTok:(cusqm)" -- tiktok
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 22
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.TextXAlignment = Enum.TextXAlignment.Center
+title.Parent = frame
+
+local function createButton(name, posY, text)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -40, 0, 40)
+	btn.Position = UDim2.new(0, 20, 0, posY)
+	btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+	btn.Text = text
+	btn.Font = Enum.Font.SourceSans
+	btn.TextSize = 20
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Name = name
+	btn.Parent = frame
+	return btn
+end
+
+local button1 = createButton("InfiniteJumpButton", 70, "INF-JUMP")
+local button2 = createButton("HitboxButton", 120, "HITBOX")
+local button3 = createButton("NoclipButton", 170, "NOCLIP")
+local button4 = createButton("GodModeButton", 220, "GODMODE")
+local button5 = createButton("SetSpeedButton", 320, "SPEED-USE")
+
+local speedInput = Instance.new("TextBox")
+speedInput.Size = UDim2.new(1, -40, 0, 40)
+speedInput.Position = UDim2.new(0, 20, 0, 270)
+speedInput.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+speedInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedInput.Font = Enum.Font.SourceSans
+speedInput.PlaceholderText = "16"
+speedInput.TextSize = 20
+speedInput.ClearTextOnFocus = false
+speedInput.Parent = frame
+speedInput.Text = "Write speed"
+
+-- drag
+local function makeDraggable(guiObject)
+	local dragging = false
+	local dragInput
+	local dragStart
+	local startPos
+	local touchHoldTimer = nil
+	local touchInput = nil
+
+	local function updatePosition(input)
+		local delta = input.Position - dragStart
+		local newPos = UDim2.new(
+			startPos.X.Scale,
+			startPos.X.Offset + delta.X,
+			startPos.Y.Scale,
+			startPos.Y.Offset + delta.Y
+		)
+		guiObject.Position = newPos
+	end
+
+	guiObject.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			dragStart = input.Position
+			startPos = guiObject.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+
+		elseif input.UserInputType == Enum.UserInputType.Touch then
+			touchInput = input
+			touchHoldTimer = tick()
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+					touchHoldTimer = nil
+					touchInput = nil
+				end
+			end)
+
+			task.delay(0.5, function()
+				if touchInput == input and touchHoldTimer and tick() - touchHoldTimer >= 0.5 then
+					dragging = true
+					dragStart = input.Position
+					startPos = guiObject.Position
+				end
+			end)
+		end
+	end)
+
+	guiObject.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	RunService.RenderStepped:Connect(function()
+		if dragging and dragInput then
+			updatePosition(dragInput)
+		end
+	end)
+end
+
+makeDraggable(toggleButton)
+makeDraggable(frame)
+
+local infiniteJumpEnabled = false
+local jumpConnection
+
+local function enableInfiniteJump()
+	local character = player.Character or player.CharacterAdded:Wait()
+	local humanoid = character:WaitForChild("Humanoid")
+
+	humanoid.UseJumpPower = true
+	humanoid.JumpPower = 50
+
+	jumpConnection = UserInputService.JumpRequest:Connect(function()
+		if infiniteJumpEnabled then
+			humanoid.Jump = true
+			humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+		else
+			if jumpConnection then
+				jumpConnection:Disconnect()
+				jumpConnection = nil
+			end
+		end
+	end)
+end
+
+button1.MouseButton1Click:Connect(function()
+	if infiniteJumpEnabled then
+		infiniteJumpEnabled = false
+		if jumpConnection then
+			jumpConnection:Disconnect()
+			jumpConnection = nil
+		end
+		button1.Text = "INF-JUMP"
+		button1.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+	else
+		infiniteJumpEnabled = true
+		enableInfiniteJump()
+		button1.Text = "INF-JUMP"
+		button1.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+	end
+end)
+
+-- ========= Hitbox لكل اللاعبين ===========
+local hitboxes = {}
+local updateConnection = nil
+local hitboxEnabled = false
+
+local function createHitbox(plr)
+	local char = plr.Character
+	if not char then return nil end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return nil end
+
+	local part = Instance.new("Part")
+	part.Name = "HitboxPart"
+	part.Size = Vector3.new(4, 6, 4)
+	part.Transparency = 0.6
+	part.Anchored = true
+	part.CanCollide = false
+	part.BrickColor = BrickColor.new("Bright red")
+	part.Material = Enum.Material.Neon
+	part.Parent = workspace
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "HitboxName"
+	billboard.Adornee = part
+	billboard.Size = UDim2.new(0, 100, 0, 40)
+	billboard.StudsOffset = Vector3.new(0, 3.5, 0)
+	billboard.AlwaysOnTop = true
+	billboard.Parent = part
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.Text = plr.Name
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Font = Enum.Font.SourceSansBold
+	label.TextScaled = false
+	label.TextSize = 18
+	label.Parent = billboard
+
+	return {part = part, billboard = billboard, hrp = hrp}
+end
+
+local function updateHitboxes()
+	for _, data in pairs(hitboxes) do
+		if data.part and data.hrp then
+			data.part.CFrame = data.hrp.CFrame
+		end
+	end
+end
+
+local function clearHitboxes()
+	for _, data in pairs(hitboxes) do
+		if data.part then data.part:Destroy() end
+		if data.billboard then data.billboard:Destroy() end
+	end
+	hitboxes = {}
+end
+
+local function enableHitboxes()
+	if hitboxEnabled then return end
+	hitboxEnabled = true
+
+	for _, plr in pairs(Players:GetPlayers()) do
+		if plr ~= player then
+			local hitboxData = createHitbox(plr)
+			if hitboxData then
+				hitboxes[plr.UserId] = hitboxData
+			end
+		end
+	end
+
+	updateConnection = RunService.Heartbeat:Connect(updateHitboxes)
+
+	button2.Text = "HITBOX"
+	button2.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+end
+
+local function disableHitboxes()
+	if not hitboxEnabled then return end
+	hitboxEnabled = false
+
+	if updateConnection then
+		updateConnection:Disconnect()
+		updateConnection = nil
+	end
+
+	clearHitboxes()
+
+	button2.Text = "HITBOX"
+	button2.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+end
+
+button2.MouseButton1Click:Connect(function()
+	if hitboxEnabled then
+		disableHitboxes()
+	else
+		enableHitboxes()
+	end
+end)
+
+-- ========= Noclip ===========
+local noclipEnabled = false
+local noclipConnection = nil
+
+local function setCharacterCollision(state)
+	local char = player.Character
+	if not char then return end
+	for _, part in pairs(char:GetChildren()) do
+		if part:IsA("BasePart") then
+			part.CanCollide = state
+		end
+	end
+end
+
+local function startNoclip()
+	noclipConnection = RunService.Stepped:Connect(function()
+		setCharacterCollision(false)
+	end)
+	noclipEnabled = true
+	button3.Text = "NOCLIP"
+	button3.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+end
+
+local function stopNoclip()
+	if noclipConnection then
+		noclipConnection:Disconnect()
+		noclipConnection = nil
+	end
+	setCharacterCollision(true)
+	noclipEnabled = false
+	button3.Text = "NOCLIP"
+	button3.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+end
+
+button3.MouseButton1Click:Connect(function()
+	if noclipEnabled then
+		stopNoclip()
+	else
+		startNoclip()
+	end
+end)
+
+-- ========= God Mode كامل (مستحيل نقصان هيل أو موت) + ForceField ===========
+local godModeEnabled = false
+local humanoid
+local healthChangedConn
+local diedConn
+local forceField
+
+local function createForceField()
+	if forceField then return end
+	local char = player.Character
+	if not char then return end
+	forceField = Instance.new("ForceField")
+	forceField.Name = "GodModeForceField"
+	forceField.Visible = true
+	forceField.Parent = char
+end
+
+local function removeForceField()
+	if forceField then
+		forceField:Destroy()
+		forceField = nil
+	end
+end
+
+local function preventDamage(health)
+	if godModeEnabled and humanoid and humanoid.Health < humanoid.MaxHealth then
+		humanoid.Health = humanoid.MaxHealth
+	end
+end
+
+local function preventDeath()
+	if godModeEnabled and humanoid and humanoid.Health <= 0 then
+		humanoid.Health = humanoid.MaxHealth
+		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+end
+
+local function setupHumanoid(character)
+	humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return end
+
+	if healthChangedConn then healthChangedConn:Disconnect() end
+	if diedConn then diedConn:Disconnect() end
+
+	healthChangedConn = humanoid.HealthChanged:Connect(preventDamage)
+	diedConn = humanoid.Died:Connect(preventDeath)
+
+	humanoid.Health = humanoid.MaxHealth
+end
+
+local function enableGodMode()
+	local character = player.Character or player.CharacterAdded:Wait()
+	setupHumanoid(character)
+	createForceField()
+
+	player.CharacterAdded:Connect(function(newChar)
+		wait(0.1)
+		if godModeEnabled then
+			setupHumanoid(newChar)
+			createForceField()
+		end
+	end)
+end
+
+local function disableGodMode()
+	if healthChangedConn then
+		healthChangedConn:Disconnect()
+		healthChangedConn = nil
+	end
+	if diedConn then
+		diedConn:Disconnect()
+		diedConn = nil
+	end
+	removeForceField()
+end
+
+button4.MouseButton1Click:Connect(function()
+	if godModeEnabled then
+		godModeEnabled = false
+		disableGodMode()
+		button4.Text = "GodMode"
+		button4.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+	else
+		godModeEnabled = true
+		enableGodMode()
+		button4.Text = "GodMode"
+		button4.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+	end
+end)
+
+button5.MouseButton1Click:Connect(function()
+	local speedText = speedInput.Text
+	local speedNumber = tonumber(speedText)
+	if not speedNumber then
+		warn("Fail:Please Write Number in The box!")
+		return
+	end
+
+	local character = player.Character
+	if not character then
+		warn("There is no character right now!")
+		return
+	end
+
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then
+		warn("nill message=1")
+		return
+	end
+
+	humanoid.WalkSpeed = speedNumber
+	print(("Speed Set to %d"):format(speedNumber))
+end)
+
+toggleButton.MouseButton1Click:Connect(function()
+	frame.Visible = not frame.Visible
+end)
